@@ -6,3 +6,4 @@
 - 2026-12-12: Only datasheet-checked parts enter the library. Standard KiCad library parts are used from the stock libraries unless modified.
 - 2026-12-12: Claude works only on `claude/<topic>` branches in separate worktrees and opens pull requests. The owner merges.
 - 2026-12-12: Memory files live in `docs/memory/`, not `.claude/context/memory/`. Reason: the Claude session environment requires a manual approval for every write under `.claude/`, which interrupted the owner on each memory update.
+- 2026-12-12: kicad_check.sh gained `--stage schematic|layout` (default layout). Schematic stage runs ERC and exports and prints DRC as NOT RUN. Layout stage adds a parity gate. Tested against teensy-daq (new schematic: schematic stage passes, layout stage fails on 199 missing footprints) and the teensy-daq skeleton (layout passes).

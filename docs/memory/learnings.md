@@ -8,3 +8,4 @@
 - 2026-12-12: The official `kicad/kicad` image has series tags such as `10.0` but no `10.0.9` patch tag. On 2026-12-12 the `10.0` tag held kicad-cli 10.0.8 while the KiCad 10 PPA index held 10.0.9.
 - 2026-12-12: The PPA pool still serves superseded packages by direct URL (e.g. `pool/main/k/kicad/kicad_10.0.8~ubuntu24.04.1_amd64.deb`) after the index moves on. A direct download is not covered by apt's signed-index verification, so record its SHA-256.
 - 2026-12-12: Writes under `.claude/` in a Claude cloud session each trigger an approval prompt that chat permission cannot waive.
+- 2026-12-12: KiCad DRC reports schematic parity problems (missing footprints) as warnings, so `--severity-error --exit-code-violations` passed a board with 199 missing footprints. The check script now has a separate parity gate that fails on any `schematic_parity` entry.

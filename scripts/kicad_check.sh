@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
 # kicad_check.sh: run ERC, DRC and standard exports for one KiCad project.
 #
-# Usage: kicad_check.sh PROJECT_DIR [OUT_DIR]
+# Usage: kicad_check.sh [--stage schematic|layout] PROJECT_DIR [OUT_DIR]
 #
+#   --stage      layout (default): ERC, DRC with schematic parity, exports.
+#                schematic: ERC and exports only, for a board whose layout has
+#                not started. DRC cannot pass before footprints are placed and
+#                routed, so it is reported as NOT RUN, never as passed.
 #   PROJECT_DIR  folder holding exactly one *.kicad_pro, with a matching
 #                *.kicad_sch and *.kicad_pcb of the same stem.
 #   OUT_DIR      where reports and exports go (default: out/<stem>).
@@ -21,7 +25,18 @@ die() {
     exit 2
 }
 
-[[ $# -ge 1 && $# -le 2 ]] || die "usage: $0 PROJECT_DIR [OUT_DIR]"
+stage="layout"
+if [[ "${1:-}" == "--stage" ]]; then
+    [[ $# -ge 2 ]] || die "--stage needs a value: schematic or layout"
+    stage="$2"
+    shift 2
+fi
+case "$stage" in
+    schematic|layout) ;;
+    *) die "unknown stage '$stage' (expected schematic or layout)" ;;
+esac
+
+[[ $# -ge 1 && $# -le 2 ]] || die "usage: $0 [--stage schematic|layout] PROJECT_DIR [OUT_DIR]"
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 version_file="${script_dir}/../KICAD_VERSION"
@@ -30,6 +45,7 @@ project_dir="$1"
 [[ -d "$project_dir" ]] || die "project folder not found: $project_dir"
 [[ -f "$version_file" ]] || die "pinned version file not found: $version_file"
 command -v kicad-cli >/dev/null || die "kicad-cli is not on PATH"
+command -v python3 >/dev/null || die "python3 is not on PATH (needed for the parity gate)"
 
 expected_version="$(tr -d '[:space:]' < "$version_file")"
 actual_version="$(kicad-cli version | head -n 1 | tr -d '[:space:]')"
@@ -51,7 +67,7 @@ pcb="${project_dir}/${stem}.kicad_pcb"
 out_dir="${2:-out/${stem}}"
 mkdir -p "$out_dir"
 
-echo "kicad_check: kicad-cli ${actual_version}, project ${stem}, output ${out_dir}"
+echo "kicad_check: kicad-cli ${actual_version}, project ${stem}, stage ${stage}, output ${out_dir}"
 
 failed=()
 
@@ -74,17 +90,41 @@ run_step "erc report" kicad-cli sch erc --format json --severity-all \
     -o "${out_dir}/erc_all.json" "$sch"
 run_step "erc gate" kicad-cli sch erc --format report --severity-error \
     --exit-code-violations -o "${out_dir}/erc_errors.rpt" "$sch"
-run_step "drc report" kicad-cli pcb drc --format json --severity-all \
-    --schematic-parity -o "${out_dir}/drc_all.json" "$pcb"
-run_step "drc gate" kicad-cli pcb drc --format report --severity-error \
-    --schematic-parity --exit-code-violations -o "${out_dir}/drc_errors.rpt" "$pcb"
+not_run=()
+if [[ "$stage" == "layout" ]]; then
+    run_step "drc report" kicad-cli pcb drc --format json --severity-all \
+        --schematic-parity -o "${out_dir}/drc_all.json" "$pcb"
+    run_step "drc gate" kicad-cli pcb drc --format report --severity-error \
+        --schematic-parity --exit-code-violations -o "${out_dir}/drc_errors.rpt" "$pcb"
+    # KiCad reports schematic parity problems (for example a missing
+    # footprint) as warnings, which the error-level gate above lets through.
+    # Fail on any parity entry in the full report.
+    run_step "parity gate" python3 -c '
+import json, sys
+d = json.load(open(sys.argv[1]))
+issues = d.get("schematic_parity", [])
+for v in issues[:20]:
+    print("    " + v.get("type", "?") + ": " + v.get("description", ""))
+if len(issues) > 20:
+    print("    ... and %d more" % (len(issues) - 20))
+sys.exit(1 if issues else 0)
+' "${out_dir}/drc_all.json"
+else
+    echo "--- drc report, drc gate, parity gate"
+    echo "    NOT RUN (stage schematic: no layout yet, DRC and parity are not checked)"
+    not_run+=("drc report" "drc gate" "parity gate")
+fi
 run_step "schematic pdf" kicad-cli sch export pdf -o "${out_dir}/${stem}_schematic.pdf" "$sch"
 run_step "bom csv" kicad-cli sch export bom -o "${out_dir}/${stem}_bom.csv" "$sch"
 run_step "netlist" kicad-cli sch export netlist -o "${out_dir}/${stem}.net" "$sch"
 
 echo "==="
 if [[ ${#failed[@]} -eq 0 ]]; then
-    echo "kicad_check: all steps passed"
+    if [[ ${#not_run[@]} -eq 0 ]]; then
+        echo "kicad_check: all steps passed"
+    else
+        echo "kicad_check: all steps that ran passed; NOT RUN (stage ${stage}): ${not_run[*]}"
+    fi
     exit 0
 fi
 echo "kicad_check: ${#failed[@]} step(s) failed: ${failed[*]}"
