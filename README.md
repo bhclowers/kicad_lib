@@ -39,3 +39,9 @@ bash lib/scripts/kicad_check.sh hw out
 Requires `kicad-cli` matching `KICAD_VERSION` on `PATH`, or run it inside `kicad/kicad:<version>` with Docker.
 
 See `ENGINEERING.md` for the rules that govern changes here.
+
+## License
+
+Licensed under the CERN Open Hardware Licence Version 2, Permissive (SPDX: `CERN-OHL-P-2.0`). The full text is in `LICENSE`. This covers the hardware design files, documentation, simulation scripts and other code in this repository. You may use, modify, share and make products from it, including commercially, provided the notices are kept and modified files say what was changed and when. It comes with no warranty, see section 5 of the licence.
+
+Copyright holder: to be confirmed by the owner (individual or institution) before the first public release.
