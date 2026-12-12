@@ -5,3 +5,6 @@
 - 2026-12-12: `kicad-cli pcb upgrade` converts KiCad 5 boards to the KiCad 10 format (zone fills converted best effort).
 - 2026-12-12: Empty but valid KiCad 10 files can be made by writing a minimal older-format S-expression and running `kicad-cli sym|sch|pcb upgrade --force`. Format versions seen: symbol lib 20251024, schematic 20260306, board 20260206.
 - 2026-12-12: KiCad 10 `kicad-cli` ERC and DRC both support `--format json|report`, `--severity-*` and `--exit-code-violations`. DRC also supports `--schematic-parity` and `--refill-zones`.
+- 2026-12-12: The official `kicad/kicad` image has series tags such as `10.0` but no `10.0.9` patch tag. On 2026-12-12 the `10.0` tag held kicad-cli 10.0.8 while the KiCad 10 PPA index held 10.0.9.
+- 2026-12-12: The PPA pool still serves superseded packages by direct URL (e.g. `pool/main/k/kicad/kicad_10.0.8~ubuntu24.04.1_amd64.deb`) after the index moves on. A direct download is not covered by apt's signed-index verification, so record its SHA-256.
+- 2026-12-12: Writes under `.claude/` in a Claude cloud session each trigger an approval prompt that chat permission cannot waive.

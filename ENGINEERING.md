@@ -4,7 +4,7 @@
 
 Work in this repository assumes interruption. Anything not written down did not happen.
 
-Before starting any task, read `.claude/context/memory/learnings.md`. After finishing (or when stopping partway), record new patterns in `learnings.md`, open problems in `issues.md`, and decisions with their reasons in `decisions.md`. These files live in the repository and change through pull requests like everything else.
+Before starting any task, read `docs/memory/learnings.md`. After finishing (or when stopping partway), record new patterns in `learnings.md`, open problems in `issues.md`, and decisions with their reasons in `decisions.md`. These files live in the repository and change through pull requests like everything else.
 
 ## No hidden branches
 

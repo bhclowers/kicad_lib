@@ -6,7 +6,7 @@ Shared KiCad library for Clowers group boards: checked symbols and footprints, r
 
 | Path | Contents |
 |---|---|
-| `KICAD_VERSION` | The one pinned KiCad release (currently 10.0.9). CI and the check script both read it. |
+| `KICAD_VERSION` | The one pinned KiCad release (currently 10.0.8). CI and the check script both read it. |
 | `symbols/clowers.kicad_sym` | Symbols checked against datasheets. Empty for now. |
 | `footprints/clowers.pretty/` | Footprints checked against datasheets. Empty for now. |
 | `3dmodels/` | 3D models for the footprints above. |
