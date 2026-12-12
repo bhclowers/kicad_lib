@@ -13,6 +13,7 @@
 #       uses: bhclowers/kicad_lib/.github/workflows/kicad-check.yml@<tag-or-sha>
 #       with:
 #         project: hw
+#         stage: schematic   # until layout starts; omit for the full check
 
 name: kicad-check
 
@@ -22,6 +23,11 @@ on:
       project:
         description: Folder (relative to the caller repo root) holding one .kicad_pro
         required: true
+        type: string
+      stage:
+        description: "layout (ERC, DRC with parity, exports) or schematic (ERC and exports; DRC reported as NOT RUN)"
+        required: false
+        default: layout
         type: string
 
 jobs:
@@ -57,7 +63,7 @@ jobs:
         with:
           submodules: true
       - name: ERC, DRC and exports
-        run: bash lib/scripts/kicad_check.sh "${{ inputs.project }}" out
+        run: bash lib/scripts/kicad_check.sh --stage "${{ inputs.stage }}" "${{ inputs.project }}" out
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v4

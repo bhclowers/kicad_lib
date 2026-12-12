@@ -13,7 +13,7 @@ Shared KiCad library for Clowers group boards: checked symbols and footprints, r
 | `blocks/` | Reusable design blocks (planned: protected analog input channel, TTL input, 5 V trigger output). |
 | `rules/` | Fab design rule templates (`.kicad_dru`), each citing the fab's published capability page. |
 | `templates/` | Board project template and title block. |
-| `scripts/kicad_check.sh` | Runs ERC, DRC (with schematic parity), schematic PDF, BOM and netlist for one project. Refuses to run under a KiCad version other than `KICAD_VERSION`. |
+| `scripts/kicad_check.sh` | Runs ERC, DRC (with a schematic parity gate), schematic PDF, BOM and netlist for one project. `--stage schematic` runs ERC and exports only, for boards whose layout has not started, and reports DRC as NOT RUN. Refuses to run under a KiCad version other than `KICAD_VERSION`. |
 | `.github/workflows/kicad-check.yml` | Reusable workflow that runs the check script in the official `kicad/kicad` container. |
 
 ## Using it from a board repository
@@ -33,7 +33,8 @@ Pin both the submodule and the workflow reference to a tag or commit, never to a
 ## Running the check locally
 
 ```bash
-bash lib/scripts/kicad_check.sh hw out
+bash lib/scripts/kicad_check.sh hw out                      # full check
+bash lib/scripts/kicad_check.sh --stage schematic hw out   # before layout starts
 ```
 
 Requires `kicad-cli` matching `KICAD_VERSION` on `PATH`, or run it inside `kicad/kicad:<version>` with Docker.
