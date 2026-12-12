@@ -1,0 +1,67 @@
+# Reusable KiCad check workflow.
+#
+# Called from a board repository that carries this library as a git
+# submodule at lib/. The KiCad container series (e.g. 10.0) is derived from
+# lib/KICAD_VERSION, so the board's pinned library commit decides which KiCad
+# release checks it. scripts/kicad_check.sh refuses to run unless the
+# container's kicad-cli is exactly the pinned version.
+#
+# Example caller (.github/workflows/check.yml in a board repo):
+#
+#   jobs:
+#     check:
+#       uses: bhclowers/kicad_lib/.github/workflows/kicad-check.yml@<tag-or-sha>
+#       with:
+#         project: hw
+
+name: kicad-check
+
+on:
+  workflow_call:
+    inputs:
+      project:
+        description: Folder (relative to the caller repo root) holding one .kicad_pro
+        required: true
+        type: string
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      kicad: ${{ steps.read.outputs.kicad }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - id: read
+        name: Read pinned KiCad version
+        # The official image publishes a series tag (e.g. 10.0) but not every
+        # patch tag. The container uses the series tag, and kicad_check.sh then
+        # refuses to run unless kicad-cli reports the exact pinned version.
+        run: |
+          test -f lib/KICAD_VERSION || { echo "lib/KICAD_VERSION missing: is the kicad_lib submodule at lib/?"; exit 2; }
+          full="$(tr -d '[:space:]' < lib/KICAD_VERSION)"
+          series="$(echo "$full" | cut -d. -f1,2)"
+          [[ "$series" =~ ^[0-9]+\.[0-9]+$ ]] || { echo "cannot derive series from KICAD_VERSION='$full'"; exit 2; }
+          echo "pinned ${full}, container series ${series}"
+          echo "kicad=${series}" >> "$GITHUB_OUTPUT"
+
+  check:
+    needs: version
+    runs-on: ubuntu-latest
+    container:
+      image: kicad/kicad:${{ needs.version.outputs.kicad }}
+      options: --user root
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: ERC, DRC and exports
+        run: bash lib/scripts/kicad_check.sh "${{ inputs.project }}" out
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kicad-check
+          path: out/
+          if-no-files-found: error
