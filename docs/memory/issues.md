@@ -6,3 +6,4 @@
 - 2026-12-12: `rules/` and `templates/` are placeholders. Fab rules must cite the fab's published capability page.
 - 2026-12-12: The reusable workflow is only exercised through a board repository. It has not run on GitHub yet.
 - 2026-12-12: The parity gate uses python3. It exists in the sandbox; confirm it exists in the `kicad/kicad:10.0` container on the first CI run.
+- 2026-12-13: CI failed on every teensy-daq branch after the `kicad/kicad:10.0` image moved to 10.0.9 while KICAD_VERSION pinned 10.0.8. Fixed by moving the pin to 10.0.9. Owner's desktop KiCad should be 10.0.9 to match.
